@@ -283,12 +283,15 @@ class MarokkoMasterClassBot:
             # Wait a moment
             await asyncio.sleep(2)
             
-            # Set the new webhook
+            # Set the new webhook with increased timeout
             result = await self.application.bot.set_webhook(
                 url=webhook_url,
                 drop_pending_updates=True,
-                max_connections=40,
-                allowed_updates=["message", "callback_query"]
+                max_connections=20,  # Уменьшено для стабильности
+                allowed_updates=["message", "callback_query"],
+                connect_timeout=30.0,
+                read_timeout=30.0,
+                write_timeout=30.0
             )
             logger.info(f"Webhook встановлено: {webhook_url}, result: {result}")
             
