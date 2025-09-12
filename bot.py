@@ -209,6 +209,39 @@ class MarokkoMasterClassBot:
             parse_mode='Markdown'
         )
 
+    async def run_polling(self):
+        """Alternative method - use polling instead of webhooks"""
+        # Initialize the application
+        await self.application.initialize()
+        await self.application.start()
+        
+        # Delete webhook to switch to polling
+        try:
+            await self.application.bot.delete_webhook(drop_pending_updates=True)
+            logger.info("Deleted webhook, switching to polling")
+        except Exception as e:
+            logger.error(f"Error deleting webhook: {e}")
+        
+        logger.info("Marokko Master Class Bot запущено на polling")
+        
+        # Start polling
+        await self.application.updater.start_polling(
+            timeout=30,
+            bootstrap_retries=-1,  # Infinite retries
+            drop_pending_updates=True
+        )
+        
+        # Keep running
+        try:
+            while True:
+                await asyncio.sleep(3600)
+        except KeyboardInterrupt:
+            logger.info("Bot stopped")
+        finally:
+            await self.application.updater.stop()
+            await self.application.stop()
+            await self.application.shutdown()
+
     async def run_webhook(self):
         # Initialize the application first
         await self.application.initialize()
