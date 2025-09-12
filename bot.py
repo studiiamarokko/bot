@@ -317,7 +317,20 @@ class MarokkoMasterClassBot:
 
 async def main():
     bot = MarokkoMasterClassBot()
-    await bot.run_webhook()
+    
+    # Try webhook first, fallback to polling
+    use_polling = os.getenv('USE_POLLING', 'false').lower() == 'true'
+    
+    if use_polling:
+        logger.info("Starting bot in POLLING mode")
+        await bot.run_polling()
+    else:
+        logger.info("Starting bot in WEBHOOK mode")
+        try:
+            await bot.run_webhook()
+        except Exception as e:
+            logger.error(f"Webhook failed: {e}, falling back to polling")
+            await bot.run_polling()
 
 if __name__ == '__main__':
     asyncio.run(main())
