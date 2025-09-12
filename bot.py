@@ -209,39 +209,6 @@ class MarokkoMasterClassBot:
             parse_mode='Markdown'
         )
 
-    async def run_polling(self):
-        """Alternative method - use polling instead of webhooks"""
-        # Initialize the application
-        await self.application.initialize()
-        await self.application.start()
-        
-        # Delete webhook to switch to polling
-        try:
-            await self.application.bot.delete_webhook(drop_pending_updates=True)
-            logger.info("Deleted webhook, switching to polling")
-        except Exception as e:
-            logger.error(f"Error deleting webhook: {e}")
-        
-        logger.info("Marokko Master Class Bot запущено на polling")
-        
-        # Start polling
-        await self.application.updater.start_polling(
-            timeout=30,
-            bootstrap_retries=-1,  # Infinite retries
-            drop_pending_updates=True
-        )
-        
-        # Keep running
-        try:
-            while True:
-                await asyncio.sleep(3600)
-        except KeyboardInterrupt:
-            logger.info("Bot stopped")
-        finally:
-            await self.application.updater.stop()
-            await self.application.stop()
-            await self.application.shutdown()
-
     async def run_webhook(self):
         # Initialize the application first
         await self.application.initialize()
@@ -316,15 +283,12 @@ class MarokkoMasterClassBot:
             # Wait a moment
             await asyncio.sleep(2)
             
-            # Set the new webhook with increased timeout
+            # Set the new webhook
             result = await self.application.bot.set_webhook(
                 url=webhook_url,
                 drop_pending_updates=True,
-                max_connections=20,  # Уменьшено для стабильности
-                allowed_updates=["message", "callback_query"],
-                connect_timeout=30.0,
-                read_timeout=30.0,
-                write_timeout=30.0
+                max_connections=40,
+                allowed_updates=["message", "callback_query"]
             )
             logger.info(f"Webhook встановлено: {webhook_url}, result: {result}")
             
@@ -350,20 +314,7 @@ class MarokkoMasterClassBot:
 
 async def main():
     bot = MarokkoMasterClassBot()
-    
-    # Try webhook first, fallback to polling
-    use_polling = os.getenv('USE_POLLING', 'false').lower() == 'true'
-    
-    if use_polling:
-        logger.info("Starting bot in POLLING mode")
-        await bot.run_polling()
-    else:
-        logger.info("Starting bot in WEBHOOK mode")
-        try:
-            await bot.run_webhook()
-        except Exception as e:
-            logger.error(f"Webhook failed: {e}, falling back to polling")
-            await bot.run_polling()
+    await bot.run_webhook()
 
 if __name__ == '__main__':
     asyncio.run(main())
